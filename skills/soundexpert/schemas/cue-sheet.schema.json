@@ -1,0 +1,485 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/atomcut/soundexpert/schemas/cue-sheet.schema.json",
+  "title": "SoundExpert cue sheet",
+  "description": "The one document every stage reads and writes. Absolute cue time is derived: moment.t + anchor.offset_ms/1000 - sync_point_s (or anchor.t - sync_point_s).",
+  "type": "object",
+  "required": [
+    "version",
+    "project",
+    "moments",
+    "cues"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "fps",
+        "duration_s"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "string",
+          "description": "Path or URL of the video/animation being designed."
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "duration_s": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "style": {
+          "type": "string",
+          "description": "Style id from references/styles/ (or a user style)."
+        },
+        "platform": {
+          "type": "string",
+          "description": "Delivery target id from references/mix/loudness-targets.md: youtube, youtube-shorts, tiktok, instagram, facebook, spotify, apple-music, podcast, web, broadcast-ebu, broadcast-atsc, netflix, streaming, cinema, game-console, game-handheld, game-mobile, ui."
+        },
+        "loudness": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "integrated_lufs": {
+              "type": "number"
+            },
+            "true_peak_dbtp": {
+              "type": "number"
+            },
+            "lra_lu_max": {
+              "type": "number"
+            }
+          }
+        },
+        "use": {
+          "enum": [
+            "personal",
+            "creator",
+            "client",
+            "product",
+            "broadcast"
+          ],
+          "description": "Who the piece is for. Licensing rules branch on it (references/sources/licensing.md)."
+        }
+      }
+    },
+    "moments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "t",
+          "kind",
+          "weight"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^m[0-9A-Za-z_-]+$"
+          },
+          "t": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seconds. The frame the sound must land on."
+          },
+          "end": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seconds, for moments with duration (a move, a hold, a place)."
+          },
+          "kind": {
+            "enum": [
+              "cut",
+              "appear",
+              "disappear",
+              "impact",
+              "move",
+              "transform",
+              "text",
+              "ui",
+              "beat",
+              "rhythm",
+              "place",
+              "speech",
+              "silence",
+              "mechanism"
+            ],
+            "description": "mechanism = one action made of several contacts (reload, latch, ratchet run, machine cycle): t is the hero contact; spot the others as weight-3 impacts or let one designed cue carry them."
+          },
+          "weight": {
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "description": "1 hero, 2 support, 3 texture."
+          },
+          "what": {
+            "type": "string",
+            "description": "What happens, in plain words."
+          },
+          "found_by": {
+            "enum": [
+              "agent",
+              "detector",
+              "user"
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "anchor",
+          "status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^c[0-9A-Za-z_-]+$"
+          },
+          "role": {
+            "enum": [
+              "hard-fx",
+              "foley",
+              "ambience",
+              "ui",
+              "whoosh",
+              "riser",
+              "impact",
+              "stinger",
+              "design",
+              "music",
+              "dialogue"
+            ]
+          },
+          "layer": {
+            "enum": [
+              "transient",
+              "body",
+              "tail",
+              "sweetener"
+            ],
+            "description": "Anatomy slot when several cues build one sound."
+          },
+          "group": {
+            "type": "string",
+            "description": "Cues sharing a group are one designed sound (layers)."
+          },
+          "family": {
+            "type": "string",
+            "description": "Sound family id from references/families/ (mechanisms, firearms-handling, industrial, tools-satisfying, impacts, whoosh, wind, ui-interaction, desktop-gestures, liquids, fire, electricity, vehicles, footsteps-cloth, creatures-vocals). The physics and anatomy this cue follows."
+          },
+          "anchor": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "moment"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "moment": {
+                    "type": "string"
+                  },
+                  "offset_ms": {
+                    "type": "number",
+                    "default": 0,
+                    "description": "Negative = the sound lands earlier than the moment."
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "t"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "t": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            ]
+          },
+          "treatment": {
+            "type": "string",
+            "description": "Treatment id from references/method/03-treat.md."
+          },
+          "intent": {
+            "type": "string",
+            "description": "What this sound must make the viewer feel or notice."
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sync_point_s": {
+            "type": "number",
+            "minimum": 0,
+            "default": 0,
+            "description": "Where the sync instant sits inside the UNTRIMMED source file. File start = moment.t + offset_ms/1000 - sync_point_s; playback begins at file start + trim.in_s, so trimming the head never moves sync."
+          },
+          "trim": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "in_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "out_s": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "duration_s": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "For beds/ambience: how long it plays (loops if longer than the file)."
+          },
+          "query": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "ucs": {
+                "type": "string",
+                "description": "UCS CatID, e.g. WHSH, METLImpt, DSGNImpt, UIClick."
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "avoid": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "generate": {
+                "type": "object",
+                "required": [
+                  "tool",
+                  "prompt"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "description": "Generator id from references/sources/generators/."
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "duration_s": {
+                    "type": "number"
+                  },
+                  "seed": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ]
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "Exact model/version, e.g. eleven_text_to_sound_v3, stable-audio-2.5."
+                  },
+                  "params": {
+                    "type": "object",
+                    "description": "Tool parameters as sent (prompt_influence, cfg_scale, negative_prompt, loop…)."
+                  }
+                }
+              },
+              "candidates": {
+                "type": "array",
+                "description": "Auditioned alternatives and why they lost.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "source",
+                    "verdict"
+                  ],
+                  "properties": {
+                    "source": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "verdict": {
+                      "enum": [
+                        "picked",
+                        "rejected",
+                        "runner-up"
+                      ]
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "gain_db": {
+            "type": "number",
+            "default": 0
+          },
+          "pitch_semitones": {
+            "type": "number",
+            "default": 0
+          },
+          "fade_in_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fade_out_ms": {
+            "type": "number",
+            "minimum": 0
+          },
+          "pan": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "bus": {
+            "enum": [
+              "dx",
+              "music",
+              "sfx",
+              "amb"
+            ]
+          },
+          "license": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "terms": {
+                "type": "string",
+                "description": "e.g. CC0, CC-BY-4.0, royalty-free, generated"
+              },
+              "attribution": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "retrieved": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "planned",
+              "sourced",
+              "placed",
+              "leveled",
+              "approved",
+              "rejected"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "buses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "dx",
+              "music",
+              "sfx",
+              "amb"
+            ]
+          },
+          "gain_db": {
+            "type": "number",
+            "default": 0
+          },
+          "duck": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "under": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "dx",
+                    "music",
+                    "sfx",
+                    "amb"
+                  ]
+                }
+              },
+              "depth_db": {
+                "type": "number",
+                "maximum": 0,
+                "description": "Attenuation in negative dB, e.g. -10."
+              },
+              "attack_ms": {
+                "type": "number"
+              },
+              "release_ms": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  }
+}
