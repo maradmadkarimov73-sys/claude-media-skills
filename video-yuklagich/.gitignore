@@ -1,0 +1,11 @@
+malumot/
+videolar/
+.venv/
+__pycache__/
+.pytest_cache/
+chiqish/
+VideoYuklagich.zip
+*.session
+*.db
+jurnal.txt
+oyna.json

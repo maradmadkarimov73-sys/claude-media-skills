@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Video yuklagich</title>
+<link rel="icon" href="/belgi.svg">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-yukla" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></symbol>
+  <symbol id="i-qulf" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-pauza" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-davom" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-yop" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-papka" viewBox="0 0 24 24"><path d="M3.5 6h6l2 2.5h9V19h-17z"/></symbol>
+  <symbol id="i-sozlama" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-qidir" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+  <symbol id="i-yangila" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4"/></symbol>
+  <symbol id="i-havola" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></symbol>
+  <symbol id="i-telegram" viewBox="0 0 24 24"><path d="m3.5 11.5 17-7-3 15.5-5.5-4-3 3-.5-5 8-6.5"/></symbol>
+  <symbol id="i-belgi" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chap" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="i-ong" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+</svg>
+
+<!-- Kirish -->
+<main id="kirish" hidden>
+  <section class="kirish-oyna">
+    <header class="nom"><img src="/belgi.svg" alt="" width="36" height="36"><span>Video yuklagich</span></header>
+    <p id="kirish-xabar" class="xabar" role="alert" hidden></p>
+
+    <form id="b-kalit" hidden>
+      <h1>Telegram kalitini kiriting</h1>
+      <p>Bu faqat bir marta qilinadi. Telegram har bir dastur uchun shunday kalit talab qiladi, u bepul.</p>
+      <ol>
+        <li><a href="https://my.telegram.org/apps" target="_blank" rel="noreferrer">my.telegram.org/apps</a> sahifasini oching. Telefon raqamingizni yozing, kod Telegram ilovangizga keladi.</li>
+        <li>So'ralsa, <b>App title</b> ga <b>Video</b>, <b>Short name</b> ga <b>videoyuklagich</b> deb yozing. <b>Platform</b> da <b>Desktop</b> ni tanlab, <b>Create application</b> ni bosing.</li>
+        <li>Ochilgan sahifadagi ikkita qiymatni shu yerga nusxalang.</li>
+      </ol>
+      <label>api_id <input name="api_id" inputmode="numeric" autocomplete="off" placeholder="1234567" required></label>
+      <label>api_hash <input name="api_hash" autocomplete="off" spellcheck="false" placeholder="32 ta harf va raqam" required></label>
+      <button class="asosiy">Davom etish</button>
+      <p class="mayda">Kalitlar faqat shu kompyuterda saqlanadi. Ularni hech kimga yubormang.</p>
+    </form>
+
+    <div id="b-ulanish" hidden>
+      <div class="aylana" aria-hidden="true"></div>
+      <h1>Telegram'ga ulanmoqda</h1>
+      <p id="ulanish-izoh"></p>
+      <button data-amal="kalit_oynasi" class="matnli">Kalitlarni qayta kiritish</button>
+    </div>
+
+    <div id="b-qr" hidden>
+      <h1>Telefoningiz bilan kiring</h1>
+      <div class="qr"><img id="qr" alt="Kirish uchun QR kod" width="232" height="232"></div>
+      <ol>
+        <li>Telefoningizda <b>Telegram</b> ilovasini oching.</li>
+        <li><b>Sozlamalar</b> → <b>Qurilmalar</b> → <b>Qurilma ulash</b> ni bosing (Настройки → Устройства → Подключить устройство).</li>
+        <li>Kamerani shu kodga qarating.</li>
+      </ol>
+      <button data-amal="telefon_oynasi" class="matnli">Telefon raqami bilan kirish</button>
+      <button data-amal="kalit_oynasi" class="matnli">Kalitlarni qayta kiritish</button>
+    </div>
+
+    <form id="b-telefon" hidden>
+      <h1>Telefon raqamingiz</h1>
+      <label>Telegram ochilgan raqam <input name="raqam" type="tel" autocomplete="off" placeholder="+998 90 123 45 67" required></label>
+      <button class="asosiy">Kod olish</button>
+      <button type="button" data-amal="qr_oynasi" class="matnli">QR kod bilan kirish</button>
+    </form>
+
+    <form id="b-kod" hidden>
+      <h1>Kodni yozing</h1>
+      <label>Telegram yuborgan kod <input name="kod" inputmode="numeric" autocomplete="off" maxlength="12" required></label>
+      <button class="asosiy">Kirish</button>
+      <button type="button" data-amal="telefon_oynasi" class="matnli">Orqaga, yangi kod olish</button>
+    </form>
+
+    <form id="b-parol" hidden>
+      <h1>Ikki bosqichli parol</h1>
+      <p>Hisobingizda qo'shimcha parol yoqilgan. Bu Telegram'dagi bulut paroli, telefon ochish kodi emas.</p>
+      <label>Parol <input name="parol" type="password" autocomplete="off" required></label>
+      <button class="asosiy">Kirish</button>
+      <button type="button" data-amal="qr_oynasi" class="matnli">Boshidan boshlash</button>
+    </form>
+  </section>
+</main>
+
+<!-- Asosiy oyna -->
+<div id="asosiy" hidden>
+  <aside id="yon">
+    <header class="nom"><img src="/belgi.svg" alt="" width="26" height="26"><span id="ism">Video yuklagich</span>
+      <button id="sozlama-och" class="belgi" aria-label="Sozlamalar" title="Sozlamalar"><svg><use href="#i-sozlama"/></svg></button></header>
+    <input id="kanal-qidir" type="search" placeholder="Kanal qidirish" aria-label="Kanal qidirish">
+    <nav id="kanallar" aria-label="Kanallar"></nav>
+    <footer>
+      <label class="belgilash"><input type="checkbox" id="ochiqlari"> Ochiq kanallar ham</label>
+      <button id="kanal-yangila" class="belgi" aria-label="Kanallar ro'yxatini yangilash" title="Kanallar ro'yxatini yangilash"><svg><use href="#i-yangila"/></svg></button>
+    </footer>
+  </aside>
+
+  <main id="orta">
+    <div id="ogohlar" aria-live="polite"></div>
+    <div id="asboblar">
+      <label class="qidiruv"><svg><use href="#i-qidir"/></svg><input id="qidir" type="search" placeholder="Video nomi yoki izohidan qidirish" aria-label="Video qidirish"></label>
+      <select id="holat-tanla" aria-label="Qaysi videolar"><option value="">Hammasi</option><option value="yuklanmagan">Yuklanmagan</option><option value="yuklangan">Yuklangan</option></select>
+      <select id="tartib" aria-label="Tartib"><option value="yangi">Yangilari oldin</option><option value="eski">Eskilari oldin</option><option value="hajm">Kattalari oldin</option></select>
+      <button id="havola-och"><svg><use href="#i-havola"/></svg>Havola</button>
+      <button id="yuklash-och" aria-expanded="false"><svg><use href="#i-yukla"/></svg>Yuklashlar<span id="yuklash-soni" class="son" hidden></span></button>
+    </div>
+    <div id="sarlavha">
+      <div><h1 id="kanal-nomi"></h1><p id="kanal-izoh"></p></div>
+      <div class="tugmalar"><button id="oqish"></button><button id="hammasini" class="asosiy" hidden></button></div>
+    </div>
+    <div id="royxat"><div id="kartalar"></div><div id="bosh" hidden></div><div id="oxiri"></div></div>
+    <div id="tanlov" hidden><span id="tanlov-soni"></span><button id="tanlov-yukla" class="asosiy">Yuklab olish</button><button id="tanlov-bekor">Bekor qilish</button></div>
+  </main>
+
+  <aside id="yuklashlar" hidden aria-label="Yuklashlar">
+    <header><h2>Yuklashlar</h2><button id="yuklash-yop" class="belgi" aria-label="Yopish"><svg><use href="#i-yop"/></svg></button></header>
+    <div class="tugmalar"><button id="hamma-toxtat">Hammasini to'xtatish</button><button id="hamma-davom">Davom ettirish</button><button data-amal="papkani_och" class="belgi" aria-label="Papkani ochish" title="Papkani ochish"><svg><use href="#i-papka"/></svg></button></div>
+    <div id="yuklash-royxat"></div>
+    <p class="mayda">Oynani yopsangiz ham, navbatdagi videolar yuklanib bo'lguncha dastur ishlab turadi.</p>
+  </aside>
+</div>
+
+<!-- Pleyer -->
+<dialog id="pleyer" aria-labelledby="pleyer-nom">
+  <div class="ekran"><video id="video" controls playsinline></video><p id="video-xato" role="alert" hidden></p></div>
+  <div class="tafsilot">
+    <div class="tepa"><h2 id="pleyer-nom"></h2>
+      <button id="oldingi" class="belgi" aria-label="Oldingi video" title="Oldingi video"><svg><use href="#i-chap"/></svg></button>
+      <button id="keyingi" class="belgi" aria-label="Keyingi video" title="Keyingi video"><svg><use href="#i-ong"/></svg></button>
+      <button data-yop class="belgi" aria-label="Yopish" title="Yopish"><svg><use href="#i-yop"/></svg></button></div>
+    <p id="pleyer-malumot" class="mayda"></p>
+    <div class="tugmalar" id="pleyer-tugmalar"></div>
+    <p id="pleyer-izoh"></p>
+  </div>
+</dialog>
+
+<dialog id="havola" aria-labelledby="havola-nom">
+  <form method="dialog"><h2 id="havola-nom">Havola orqali ochish</h2>
+    <p>Telegram'da postni o'ng tugma bilan bosib, havolasini nusxalang (<b>Copy Post Link</b> yoki <b>Копировать ссылку на пост</b>) va shu yerga qo'ying.</p>
+    <input name="matn" autocomplete="off" placeholder="https://t.me/c/1234567890/15" aria-label="Havola" required>
+    <p id="havola-xato" class="xato" role="alert" hidden></p>
+    <div class="tugmalar"><button class="asosiy">Ochish</button><button type="button" data-yop>Bekor qilish</button></div>
+  </form>
+</dialog>
+
+<dialog id="sozlamalar" aria-labelledby="sozlama-nom">
+  <h2 id="sozlama-nom">Sozlamalar</h2>
+  <h3>Videolar papkasi</h3>
+  <p id="papka" class="yol"></p>
+  <div class="tugmalar"><button id="papka-tanla">Papkani almashtirish</button><button data-amal="papkani_och">Papkani ochish</button></div>
+  <h3>Dastur</h3>
+  <div class="tugmalar"><button id="yorliq">Ish stoliga yorliq qo'yish</button><button id="chiqish" class="xavfli">Hisobdan chiqish</button><button id="dastur-yop">Dasturni yopish</button></div>
+  <p class="mayda" id="versiya"></p>
+  <div class="tugmalar oxir"><button data-yop class="asosiy">Tayyor</button></div>
+</dialog>
+
+<dialog id="savol" aria-labelledby="savol-nom">
+  <h2 id="savol-nom"></h2><p id="savol-matn"></p>
+  <div class="tugmalar"><button id="savol-ha" class="asosiy"></button><button data-yop>Bekor qilish</button></div>
+</dialog>
+
+<div id="xabarlar" popover="manual" role="status" aria-live="polite"></div>
+<div id="uzildi" hidden><div><h2>Dastur yopilgan</h2><p>Davom etish uchun bu oynani yoping va <b>Video yuklagich</b> yorlig'ini qayta oching.</p></div></div>
+</body>
+</html>

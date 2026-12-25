@@ -1,0 +1,5 @@
+telethon==1.46.0
+pyaes==1.6.1
+rsa==4.9.1
+pyasn1==0.6.5
+segno==1.6.6

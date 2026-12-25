@@ -1,0 +1,86 @@
+VIDEO YUKLAGICH: QISQA YO'RIQNOMA
+=================================
+
+Siz a'zo bo'lgan yopiq Telegram kanallardagi videolarni topadi, ko'rsatadi va
+yuklab beradi. Hech narsa o'rnatish kerak emas.
+
+
+1. OCHISH
+---------
+1) VideoYuklagich.zip faylini o'ng tugma bilan bosing > "Свойства" (Properties).
+   Pastda "Разблокировать" (Unblock) belgisi bo'lsa, uni qo'yib, OK bosing.
+2) Yana o'ng tugma > "Извлечь все" (Extract All). ZIP ichidan ishga tushirmang.
+3) Ochilgan papkadagi "Video yuklagich" (.bat) faylini ikki marta bosing.
+   Windows ogohlantirsa: "Подробнее" > "Выполнить в любом случае"
+   (More info > Run anyway) yoki "Запустить" (Run).
+
+Bir necha soniyada dastur oynasi ochiladi.
+
+
+2. BIRINCHI KIRISH (faqat bir marta)
+------------------------------------
+1) https://my.telegram.org/apps sahifasiga telefon raqamingiz bilan kiring.
+   Kod SMS emas, Telegram ilovangizga keladi.
+2) App title: Video     Short name: videoyuklagich     Platform: Desktop
+   "Create application" ni bosing.
+3) Chiqqan api_id va api_hash ni dastur oynasiga nusxalang.
+4) Oynada QR kod chiqadi. Telefoningizda: Telegram > Sozlamalar > Qurilmalar >
+   Qurilma ulash (Настройки > Устройства > Подключить устройство),
+   kamerani kodga qarating.
+
+my.telegram.org sahifasi "ERROR" desa: VPN'ni o'chiring, boshqa brauzerda yoki
+bir necha soatdan keyin urinib ko'ring. Bu Telegram saytining odatiy injiqligi.
+
+Telegram "yangi qurilmadan kirildi" deb xabar yuboradi: bu shu dastur.
+
+
+3. ISHLATISH
+------------
+Kanalni bosing        Videolari o'qiladi. Birinchi safar katta kanalda biroz
+                      kutiladi, keyin faqat yangilari olinadi.
+Rasmni bosing         Video shu yerning o'zida ochiladi, yuklash shart emas.
+Yuklash belgisi       Bitta videoni yuklaydi.
+Belgilash             Rasm burchagidagi katakchalar bilan bir nechtasini
+                      tanlang. Shift bossangiz, oralig'i ham tanlanadi.
+Hammasini yuklash     Kanaldagi yoki qidiruvda topilgan hamma videoni yuklaydi.
+Qidiruv               Kirill-lotin farqi yo'q, xato yozilgan so'zni ham topadi.
+Havola                Telegram'dagi post havolasidan videoni ochadi.
+
+Internet uzilsa yoki kompyuter o'chib qolsa, yuklash qolgan joyidan davom etadi.
+Oynani yopsangiz ham, navbatdagilar yuklanib bo'lguncha dastur ishlab turadi.
+Butunlay to'xtatish: Sozlamalar > Dasturni yopish.
+
+Videolar shu yerga tushadi: Videolar (Видео) papkasi > VideoYuklagich > kanal nomi.
+Sozlamalarda boshqa papka tanlash va ish stoliga yorliq qo'yish mumkin.
+Yorliq qo'ygandan keyin dastur papkasini boshqa joyga ko'chirmang.
+
+
+4. NIMA MUMKIN EMAS
+-------------------
+- Qulf belgisi bor videolar yuklanmaydi va oynada ochilmaydi: kanal egasi
+  ularni saqlashni taqiqlagan. Bosilsa, Telegram ilovasida ochiladi.
+- Siz a'zo bo'lmagan kanallar ko'rinmaydi.
+- Videolarni boshqalarga tarqatish uchun kanal egasidan ruxsat oling.
+- Minglab videoni birdaniga yuklasangiz, Telegram vaqtincha kutishni so'rashi
+  yoki hisobingizni cheklashi mumkin. Bo'lib-bo'lib yuklagan ma'qul.
+
+
+5. XAVFSIZLIK
+-------------
+- api_id, api_hash, Telegram kodi va parolni hech kimga yubormang.
+- Hisobingizga kirish kaliti shu papkada saqlanadi, uni ham hech kimga bermang:
+  %LOCALAPPDATA%\VideoYuklagich
+- Kompyuterni birovga bersangiz: Sozlamalar > Hisobdan chiqish.
+- Masofadan uzish: telefonda Telegram > Qurilmalar > "Video yuklagich".
+
+
+6. MUAMMO BO'LSA
+----------------
+Oyna ochilmasa        ZIP to'liq ochilganini tekshiring, 1-bandni qayta qiling.
+Video ko'rinmasa      Ba'zi eski formatlarni oyna ko'rsata olmaydi. Yuklab olib,
+                      VLC pleyerda oching.
+Boshqa xato           %LOCALAPPDATA%\VideoYuklagich\jurnal.txt faylida sababi
+                      yoziladi. Unda kod, parol va kalitlar bo'lmaydi.
+
+Dasturni o'chirish: avval Sozlamalar > Hisobdan chiqish, keyin dastur papkasini
+va %LOCALAPPDATA%\VideoYuklagich papkasini o'chiring.
