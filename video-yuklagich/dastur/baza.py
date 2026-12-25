@@ -193,7 +193,7 @@ class Baza(_Sqlite):
         qatorlar = self._oqi(
             f"""SELECT v.channel_id, v.message_id, v.title, v.caption, v.duration, v.size, v.posted_at, v.doc_id,
                        v.preview, v.width, v.height, v.protected OR c.protected AS protected, c.title AS channel_title,
-                       c.username, d.id AS download_id, d.state, d.error
+                       c.username, d.id AS download_id, d.state, d.path, d.error
                 {_KORINADI}{shart} ORDER BY {_TARTIB.get(tartib, _TARTIB['yangi'])} LIMIT ? OFFSET ?""",
             [*qiymat, soni, dan]) if jami else []
         return dict(videolar=[dict(q) for q in qatorlar], jami=jami, hajm=hajm, tuzatildi=None)
@@ -310,3 +310,43 @@ class Rasmlar(_Sqlite):
     def tozala(self):
         with self._yoz() as u:
             u.execute("DELETE FROM thumbs")
+
+
+class _Xotirada(_Sqlite):
+    """Diskka hech narsa yozmaydigan baza: bitta ulanish, navbat bilan ishlatiladi."""
+
+    def _ulan(self, schema=None):
+        u = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
+        u.row_factory = sqlite3.Row
+        u.execute("PRAGMA foreign_keys = ON")
+        u.executescript(schema)
+        return u
+
+    def _oqi(self, sql, qiymatlar=()):
+        with self._qulf:
+            return self._yozuvchi.execute(sql, qiymatlar).fetchall()
+
+
+class XotiradagiBaza(_Xotirada, Baza):
+    """Katalogi Claude xotirasida turadigan baza. Shu kompyuterda faqat sozlamalar (kirish kaliti, papka) qoladi."""
+
+    def __init__(self, yol):
+        self._sozlama_yoli = Path(yol)
+        super().__init__(yol)
+        try:
+            super().sozla(**json.loads(self._sozlama_yoli.read_text("utf-8")))
+        except (OSError, ValueError, TypeError):
+            pass
+
+    def sozla(self, **qiymatlar):
+        with self._qulf:
+            super().sozla(**qiymatlar)
+            hammasi = {q[0]: json.loads(q[1]) for q in self._oqi("SELECT key, value FROM settings")}
+            vaqtincha = self._sozlama_yoli.with_suffix(".yangi")
+            vaqtincha.write_text(json.dumps(hammasi), "utf-8")
+            vaqtincha.replace(self._sozlama_yoli)
+
+
+class XotiradagiRasmlar(_Xotirada, Rasmlar):
+    def __init__(self):
+        super().__init__("rasmlar", eng_kop=3000)

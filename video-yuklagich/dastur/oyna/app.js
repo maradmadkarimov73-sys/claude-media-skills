@@ -3,6 +3,10 @@
 
 const $ = id => document.getElementById(id);
 
+/* Claude ilovasiga o'rnatilgan oynada muhit.js shu obyektni beradi: dastur bilan aloqa va Claude xotirasi. */
+const MUHIT = window.MUHIT;
+for (const e of document.querySelectorAll("[data-faqat]")) e.hidden = (e.dataset.faqat === "claude") !== !!MUHIT;
+
 function el(teg, xossa = {}, ...bolalar) {
   const e = document.createElement(teg);
   for (const [k, v] of Object.entries(xossa)) {
@@ -52,6 +56,7 @@ function qolgan(s) {
 
 /* --- dastur bilan aloqa --- */
 async function amal(nom, qiymat = {}, signal) {
+  if (MUHIT) return MUHIT.amal(nom, qiymat, signal);
   let j;
   try {
     j = await fetch("/api/" + nom, {
@@ -215,10 +220,15 @@ $("hammasini").addEventListener("click", async () => {
   try {
     const r = await amal("yuklash_hisobi", q);
     if (!r.soni) return xabarBer("Bu yerda yuklanadigan yangi video qolmagan.");
+    if (r.kompyuter) {                  // Claude'ga sig'maydiganlari haqida alohida so'raladi
+      r.soni -= r.kompyuter.soni;
+      r.hajm -= r.kompyuter.hajm;
+      if (!r.soni) return navbatgaQosh("hammasini_yukla", q);
+    }
     const ha = await savol({
       nom: `${son(r.soni)} ta video yuklansinmi?`, ha: "Yuklash",
-      matn: `Diskda ${hajm(r.hajm)} joy kerak bo'ladi. Juda ko'p video birdaniga yuklansa, Telegram vaqtincha kutishni so'rashi mumkin; dastur o'zi kutib, davom ettiradi.` });
-    if (ha) yuklashNatijasi(await amal("hammasini_yukla", q));
+      matn: `${MUHIT ? "Claude xotirangizda" : "Diskda"} ${hajm(r.hajm)} joy kerak bo'ladi. Juda ko'p video birdaniga yuklansa, Telegram vaqtincha kutishni so'rashi mumkin; dastur o'zi kutib, davom ettiradi.` });
+    if (ha) await navbatgaQosh("hammasini_yukla", q);
   } catch (e) { xatoBer(e); }
 });
 
@@ -351,8 +361,13 @@ function rasmniQoy(c, v) {
   const manba = v.rasm ? "/rasm/" + v.doc : v.xira;
   if (!manba || c.manba === manba) return;
   c.manba = manba;
+  if (!v.rasm || !MUHIT) return rasmniAlmashtir(c, manba, !v.rasm);
+  MUHIT.rasm(v.doc).then(m => { if (m && c.manba === manba) rasmniAlmashtir(c, m, false); }).catch(() => { });
+}
+
+function rasmniAlmashtir(c, manba, xira) {
   const eski = c.och.querySelector("img");
-  const img = el("img", { alt: "", src: manba, className: v.rasm ? "" : "xira" });
+  const img = el("img", { alt: "", src: manba, className: xira ? "xira" : "" });
   img.addEventListener("load", () => eski?.remove());
   c.och.prepend(img);
   if (eski) c.och.prepend(eski);
@@ -376,12 +391,13 @@ function kartaniYangila(c, v) {
   c.tanla.checked = tanlangan.has(kalit(v));
   c.e.classList.toggle("tanlangan", c.tanla.checked);
   rasmniQoy(c, v);
-  const holat = v.himoya ? "himoya" : v.holat ?? "yoq";
+  const holat = v.himoya ? "himoya" : v.claude ? "claude" : v.holat ?? "yoq";
   if (c.holat !== holat) {
     c.holat = holat;
     c.tugma.replaceChildren(...{
       himoya: () => [belgiTugma("telegram", "Telegram'da ochish", () => amal("telegramda", { kanal: c.v.kanal, post: c.v.post }).catch(xatoBer))],
-      yoq: () => [belgiTugma("yukla", "Yuklab olish", () => yukla([c.v]))],
+      claude: () => [el("span", { className: "mayda tayyor", textContent: "Claude'da" })],
+      yoq: () => [belgiTugma("yukla", MUHIT ? "Claude'ga saqlash" : "Yuklab olish", () => yukla([c.v]))],
       navbat: () => [el("span", { className: "mayda", textContent: "Navbatda" })],
       yuklanmoqda: () => [el("span", { className: "mayda foiz", textContent: "0%" })],
       toxtatildi: () => [belgiTugma("davom", "Yuklashni davom ettirish", () => amal("davom", { idlar: [c.v.yuklash] }).catch(xatoBer))],
@@ -464,14 +480,24 @@ $("tanlov-bekor").addEventListener("click", tanlovniTozala);
 $("tanlov-yukla").addEventListener("click", () => { yukla([...tanlangan.values()]); tanlovniTozala(); });
 
 /* --- yuklash --- */
-function yuklashNatijasi({ qoshildi, himoyalangan }) {
+function yuklashNatijasi({ qoshildi, himoyalangan, kompyuter }) {
   const qism = [];
   if (qoshildi) qism.push(`${son(qoshildi)} ta video navbatga qo'shildi.`);
   if (himoyalangan) qism.push(`${son(himoyalangan)} tasini egasi saqlashni taqiqlagan, ular yuklanmaydi.`);
+  if (!qism.length && kompyuter?.soni) return;
   if (qoshildi !== 1 || himoyalangan) xabarBer(qism.join(" ") || "Bular allaqachon navbatda yoki yuklangan.");
 }
 
-const yukla = vs => amal("yukla", { juftlar: vs.map(v => [v.kanal, v.post]) }).then(yuklashNatijasi, xatoBer);
+async function navbatgaQosh(nom, q) {
+  const r = await amal(nom, q), k = r.kompyuter;
+  yuklashNatijasi(r);
+  if (k?.soni && await savol({
+    nom: k.soni === 1 ? "Kompyuterga yuklansinmi?" : `${son(k.soni)} ta video kompyuterga yuklansinmi?`, ha: "Kompyuterga yuklash",
+    matn: `${k.soni === 1 ? "Bu video" : "Bu videolar"} Claude xotirasiga sig'maydi: Claude bitta fayl uchun ko'pi bilan 32 MB joy beradi va faqat MP4 yoki WebM videoni oladi. Kompyuterda ${hajm(k.hajm)} joy kerak bo'ladi. Yuklamasdan, shunchaki ko'rish ham mumkin.` }))
+    yuklashNatijasi(await amal(nom, { ...q, kompyuterga: true }));
+}
+
+const yukla = vs => navbatgaQosh("yukla", { juftlar: vs.map(v => [v.kanal, v.post]) }).catch(xatoBer);
 
 const YUK = new Map();
 let yuklarOlinmoqda = false, yuklarEski = false, yukSoni = 100;
@@ -506,6 +532,9 @@ function yuklarniChiz(yuklar, yanaBor) {
       xato: [["yangila", "Qayta urinish", "davom", id], ["yop", "Ro'yxatdan olish", "bekor", id]],
       tayyor: [["davom", "Videoni ochish", "och", joy], ["papka", "Papkada ko'rsatish", "papkada", joy]],
     }[y.holat].map(q => t(...q));
+    if (y.claude) tugmalar.splice(0, 2,
+      belgiTugma("davom", "Videoni ko'rish", () => amal("video", joy).then(r => pleyerniOch(r.video)).catch(xatoBer)),
+      belgiTugma("yop", "Claude'dan o'chirish", () => claudedanOchir({ ...y, yuklash: y.id })));
     c.e = el("div", { className: "yuk" },
       el("div", { className: "tepa" }, el("b", { textContent: y.nom, title: y.nom }), ...tugmalar),
       y.holat === "tayyor" ? null : el("div", { className: "chizgich" }, c.chizgi), c.malumot,
@@ -526,7 +555,7 @@ function yukniChiz({ y, malumot, chizgi }) {
   malumot.textContent = {
     yuklanmoqda: f ? [`${foiz}%`, f.tezlik ? `${hajm(f.tezlik)}/s` : "Boshlanmoqda", qolgan((f.size - f.done) / f.tezlik)].filter(Boolean).join(" · ") : `${foiz}%`,
     navbat: `Navbatda · ${hajm(y.hajm)}`, toxtatildi: `To'xtatilgan · ${foiz}%`, xato: "Yuklanmadi",
-    tayyor: `Tayyor · ${hajm(y.hajm)} · ${y.kanal_nomi}`,
+    tayyor: `${y.claude ? "Claude'da" : "Tayyor"} · ${hajm(y.hajm)} · ${y.kanal_nomi}`,
   }[y.holat];
 }
 
@@ -544,6 +573,10 @@ $("hamma-davom").addEventListener("click", e => tugmaBilan(e.currentTarget, () =
 let korilayotgan = null;
 
 function pleyerniOch(v) {
+  if (MUHIT && !v.claude) {
+    xabarBer("Video alohida oynada ochilmoqda. U ko'rilgani bilan hech qayerga saqlanmaydi.");
+    return amal("pleyer", { kanal: v.kanal, post: v.post }).catch(xatoBer);
+  }
   korilayotgan = v;
   const video = $("video");
   $("video-xato").hidden = true;
@@ -552,7 +585,7 @@ function pleyerniOch(v) {
   $("pleyer-malumot").textContent = [v.kanal_nomi, sana(v.sana), hajm(v.hajm)].join(" · ");
   if (!$("pleyer").open) $("pleyer").showModal();
   $("pleyer").scrollTop = 0;
-  video.src = `/video/${v.kanal}/${v.post}`;
+  video.src = v.claude ? MUHIT.video(v.claude) : `/video/${v.kanal}/${v.post}`;
   video.play().catch(() => { });
   pleyerTugmalari();
 }
@@ -560,7 +593,7 @@ function pleyerniOch(v) {
 function pleyerTugmalari() {
   const v = korilayotgan, joy = { kanal: v.kanal, post: v.post };
   const holat = kartalar.get(kalit(v))?.v.holat ?? v.holat;
-  const [matn, ish] = holat === "tayyor" ? ["Papkada ko'rsatish", () => amal("papkada", joy).catch(xatoBer)]
+  const [matn, ish] = v.claude ? ["Claude'dan o'chirish", () => claudedanOchir(v)] : holat === "tayyor" ? ["Papkada ko'rsatish", () => amal("papkada", joy).catch(xatoBer)]
     : holat === "navbat" || holat === "yuklanmoqda" ? ["Yuklanmoqda", null] : ["Yuklab olish", () => yukla([v])];
   if ($("pleyer-tugmalar").dataset.holat === kalit(v) + matn) return;
   $("pleyer-tugmalar").dataset.holat = kalit(v) + matn;
@@ -571,7 +604,16 @@ function pleyerTugmalari() {
 
 function qoshni(yon) {
   const i = videolar.findIndex(v => kalit(v) === kalit(korilayotgan));
-  for (let n = i + yon; i >= 0 && n >= 0 && n < videolar.length; n += yon) if (!videolar[n].himoya) return videolar[n];
+  for (let n = i + yon; i >= 0 && n >= 0 && n < videolar.length; n += yon) if (MUHIT ? videolar[n].claude : !videolar[n].himoya) return videolar[n];
+}
+
+async function claudedanOchir(v) {
+  if (!await savol({ nom: "Claude'dan o'chirilsinmi?", ha: "O'chirish", matn: `«${v.nom}» Claude xotirangizdan o'chadi. Kanalda tursa, uni keyin yana saqlash mumkin.` })) return;
+  try {
+    await MUHIT.ochir([v.claude]);
+    await amal("bekor", { idlar: [v.yuklash] });
+    $("pleyer").close();
+  } catch (e) { xatoBer(e); }
 }
 
 for (const [id, yon] of [["oldingi", -1], ["keyingi", 1]]) {
@@ -582,7 +624,8 @@ $("video").addEventListener("error", async () => {
   const v = korilayotgan;
   if (!v || !$("pleyer").open) return;
   let matn = "Bu video turini oyna ko'rsata olmaydi. Uni yuklab oling, keyin VLC kabi pleyerda oching.";
-  try {
+  if (v.claude) matn = "Video ochilmadi: u Claude xotirasidan o'chirilgan yoki oyna bu turdagi videoni ko'rsata olmaydi.";
+  else try {
     const j = await fetch(`/video/${v.kanal}/${v.post}`, { headers: { Range: "bytes=0-0" } });
     if (!j.ok) matn = await j.text() || matn;
   } catch { matn = "Dastur javob bermadi."; }
@@ -629,14 +672,40 @@ $("havola").querySelector("form").addEventListener("submit", async e => {
 /* --- sozlamalar --- */
 const sozlamaniChiz = s => { $("papka").textContent = s.papka; $("versiya").textContent = `Video yuklagich ${s.versiya}`; };
 $("sozlama-och").addEventListener("click", async () => {
-  try { sozlamaniChiz(await amal("sozlamalar")); $("sozlamalar").showModal(); } catch (e) { xatoBer(e); }
+  try { sozlamaniChiz(await amal("sozlamalar")); $("sozlamalar").showModal(); MUHIT && claudeniChiz(); } catch (e) { xatoBer(e); }
 });
+
+/** Claude xotirasida qancha joy band; ro'yxatda yo'q fayllar qolgan bo'lsa, ularni o'chirishni taklif qiladi. */
+async function claudeniChiz() {
+  $("claude-joy").textContent = "Hisoblanmoqda…";
+  $("claude-ortiqcha").hidden = true;
+  try {
+    const x = await MUHIT.xotira(), kerak = new Set((await amal("claudedagilar")).raqamlar);
+    $("claude-joy").textContent = `${son(kerak.size)} ta video saqlangan. ${hajm(x.band)} band, jami joy ${hajm(x.jami)}.`;
+    const ortiqcha = x.fayllar.filter(id => !kerak.has(id));
+    if (!ortiqcha.length || h.sanoq.yuklanmoqda) return;
+    $("claude-ortiqcha").hidden = false;
+    $("claude-ortiqcha").textContent = `Ro'yxatda yo'q ${son(ortiqcha.length)} ta videoni o'chirish`;
+    $("claude-ortiqcha").onclick = e => tugmaBilan(e.currentTarget, async () => {
+      if (!await savol({ nom: `${son(ortiqcha.length)} ta video o'chirilsinmi?`, ha: "O'chirish", matn: "Ular Claude xotirangizda turibdi, lekin dastur ro'yxatida yo'q. O'chirilganini qaytarib bo'lmaydi." })) return;
+      await MUHIT.ochir(ortiqcha);
+      await claudeniChiz();
+    });
+  } catch (e) { $("claude-joy").textContent = `Claude xotirasi javob bermadi. ${e.message}`; }
+}
+
 $("papka-tanla").addEventListener("click", e => tugmaBilan(e.currentTarget, async () => sozlamaniChiz(await amal("papka_tanla"))));
 $("yorliq").addEventListener("click", e => tugmaBilan(e.currentTarget, async () => { await amal("yorliq"); xabarBer("Yorliq ish stoliga qo'yildi."); }));
 $("chiqish").addEventListener("click", async e => {
   const t = e.currentTarget;
-  if (!await savol({ nom: "Hisobdan chiqasizmi?", ha: "Chiqish", matn: "Kanallar ro'yxati va tugamagan yuklashlar o'chadi. Yuklab bo'lingan videolar papkada qoladi." })) return;
-  await tugmaBilan(t, () => amal("chiqish"));
+  if (!await savol({ nom: "Hisobdan chiqasizmi?", ha: "Chiqish", matn: MUHIT
+    ? "Kanallar ro'yxati va Claude'ga saqlangan videolar o'chadi. Kompyuterga yuklanganlari papkada qoladi."
+    : "Kanallar ro'yxati va tugamagan yuklashlar o'chadi. Yuklab bo'lingan videolar papkada qoladi." })) return;
+  await tugmaBilan(t, async () => {
+    const saqlangan = MUHIT ? (await amal("claudedagilar")).raqamlar : [];
+    await amal("chiqish");
+    if (saqlangan.length) await MUHIT.ochir(saqlangan);
+  });
   $("sozlamalar").close();
 });
 $("dastur-yop").addEventListener("click", async () => {
@@ -700,8 +769,11 @@ function holatKeldi(yangi) {
   if (korilayotgan) pleyerTugmalari();
 }
 
-let uzilishVaqti = 0;
-const oqim = new EventSource("/holat");
-oqim.onmessage = e => holatKeldi(JSON.parse(e.data));
-oqim.onopen = () => { clearTimeout(uzilishVaqti); uzilishVaqti = 0; $("uzildi").hidden = true; };
-oqim.onerror = () => { uzilishVaqti ||= setTimeout(() => { $("uzildi").hidden = false; }, 5000); };
+if (MUHIT) MUHIT.boshla(holatKeldi);
+else {
+  let uzilishVaqti = 0;
+  const oqim = new EventSource("/holat");
+  oqim.onmessage = e => holatKeldi(JSON.parse(e.data));
+  oqim.onopen = () => { clearTimeout(uzilishVaqti); uzilishVaqti = 0; $("uzildi").hidden = true; };
+  oqim.onerror = () => { uzilishVaqti ||= setTimeout(() => { $("uzildi").hidden = false; }, 5000); };
+}

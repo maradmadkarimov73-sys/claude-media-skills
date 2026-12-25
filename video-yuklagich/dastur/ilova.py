@@ -11,7 +11,7 @@ from telethon import errors
 
 from . import shifr
 from .aloqa import Aloqa, KirishKerak
-from .baza import Baza, Rasmlar
+from .baza import Baza, Rasmlar, XotiradagiBaza, XotiradagiRasmlar
 from .manba import Manba, YuklabBolmaydi
 from .yuklovchi import Yuklovchi
 
@@ -24,14 +24,18 @@ def _qr_rasmi(havola: str) -> str:
 
 
 class Ilova:
-    def __init__(self, malumot, videolar, uxlatma=lambda band: None):
+    def __init__(self, malumot, videolar, uxlatma=lambda band: None, bulut=None):
         shifr.ulash()
         malumot = Path(malumot)
         malumot.mkdir(parents=True, exist_ok=True)
-        self.baza, self.rasmlar = Baza(malumot / "katalog.db"), Rasmlar(malumot / "rasmlar.db")
+        if bulut:           # katalog Claude'da saqlanadi
+            self.baza, self.rasmlar = XotiradagiBaza(malumot / "sozlama.json"), XotiradagiRasmlar()
+        else:
+            self.baza, self.rasmlar = Baza(malumot / "katalog.db"), Rasmlar(malumot / "rasmlar.db")
         self.aloqa = Aloqa(malumot, self.baza, self.rasmlar, self._aloqa_ozgardi)
         self.manba = Manba(self.aloqa, self.baza, self.rasmlar, self._katalog_ozgardi, self._rasm_keldi)
-        self.yuklovchi = Yuklovchi(self.aloqa, self.manba, self.baza, videolar, self._yuklash_ozgardi, uxlatma)
+        self.yuklovchi = Yuklovchi(self.aloqa, self.manba, self.baza, videolar, self._yuklash_ozgardi, uxlatma,
+                                   bulut)
 
         self.xabar = threading.Condition()                  # oynalar yangi holatni shu orqali kutadi
         self.holat_n, self.oxirgi_holat = 0, {}

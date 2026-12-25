@@ -138,6 +138,7 @@ class Aloqa:
             receive_updates=not self._seans.exists(),       # yangilanish faqat QR bilan kirishda kerak
             device_model="Video yuklagich", system_version="Windows", app_version=VERSIYA,
             lang_code="uz", system_lang_code="uz")
+        self.client.session.save_entities = False      # kirish faylida kanal va odamlarning nomlari yig'ilmasin
 
     async def _ulan(self):
         """Internet bo'lmasa kutadi; ulanib, javob kelmay qolsa qaytadan ulanadi."""

@@ -1,6 +1,7 @@
 """Oyna bilan dastur orasidagi mahalliy server. Faqat shu kompyuterning o'zida, maxfiy kalit bilan ishlaydi."""
 import base64
 import hmac
+import html
 import inspect
 import json
 import logging
@@ -22,6 +23,7 @@ from .aloqa import KirishKerak, xato_matni
 from .ilova import Ilova
 from .manba import BLOK, YuklabBolmaydi
 from .matn import KENGAYTMALAR
+from .yuklovchi import claudeda
 
 jurnal = logging.getLogger("dastur.server")
 
@@ -29,6 +31,7 @@ _OYNA = Path(__file__).with_name("oyna")
 _FAYLLAR = {
     "/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"), "/belgi.svg": ("belgi.svg", "image/svg+xml"),
+    "/pleyer.css": ("pleyer.css", "text/css; charset=utf-8"),
 }
 _XAVFSIZLIK = {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -112,7 +115,7 @@ class Amallar:
             xira="data:image/jpeg;base64," + base64.b64encode(utils.stripped_photo_to_jpg(v["preview"])).decode()
             if v["preview"] else None,
             himoya=bool(v["protected"]), kanal_nomi=v["channel_title"], yuklash=v["download_id"], holat=v["state"],
-            xato=v["error"])
+            xato=v["error"], claude=claudeda(v["path"]))
 
     def videolar(self, kanal=None, sorov="", tartib="yangi", holat=None, dan=0, soni=60):
         r = self._i.baza.videolar(kanal, str(sorov), tartib, holat, min(600, int(soni)), int(dan))
@@ -141,7 +144,7 @@ class Amallar:
     def yuklashlar(self, dan=0):
         return dict(yuklashlar=[dict(
             id=y["id"], kanal=y["channel_id"], post=y["message_id"], nom=y["title"], kanal_nomi=y["channel_title"],
-            holat=y["state"], hajm=y["size"], xato=y["error"],
+            holat=y["state"], hajm=y["size"], xato=y["error"], claude=claudeda(y["path"]),
             foiz=100 if y["state"] == "tayyor" else min(99, y["done"] * 100 // max(1, y["size"])))
             for y in self._i.baza.yuklash_sahifasi(int(dan))])
 
@@ -242,10 +245,10 @@ class Dastur:
     KUTISH = 15         # soniya: oyna yopilgach shuncha kutib, dastur ham yopiladi (sahifa yangilanayotgan bo'lsa-chi)
     KUTISH_BOSHI = 120  # brauzer birinchi marta ochilguncha
 
-    def __init__(self, malumot, videolar, tizim):
+    def __init__(self, malumot, videolar, tizim, bulut=None, amallar=Amallar):
         self.tizim = tizim
-        self.ilova = Ilova(malumot, videolar, tizim.uxlatma)
-        self.amallar = Amallar(self)
+        self.ilova = Ilova(malumot, videolar, tizim.uxlatma, bulut)
+        self.amallar = amallar(self)
         self.kalit = secrets.token_urlsafe(32)
         self.tugadi = threading.Event()
         self._yopilmoqda = threading.Event()
@@ -340,7 +343,8 @@ class _Sorov(BaseHTTPRequestHandler):
         kalit = parse_qs(u.query).get("k")
         if u.path == "/" and kalit and self.headers.get("Host") == f"127.0.0.1:{self.dastur.port}" \
                 and self._togri(kalit[0]):
-            return self._javob(303, b"", Location="/", Set_Cookie=f"kalit{self.dastur.port}={self.dastur.kalit}; "
+            v = re.fullmatch(r"\d{1,18}/\d{1,18}", parse_qs(u.query).get("v", [""])[0])
+            return self._javob(303, b"", Location=f"/pleyer/{v[0]}" if v else "/", Set_Cookie=f"kalit{self.dastur.port}={self.dastur.kalit}; "
                                                                  "Path=/; HttpOnly; SameSite=Strict")
         if not self._ruxsat():
             return self._rad()
@@ -353,6 +357,8 @@ class _Sorov(BaseHTTPRequestHandler):
             jpg = self.dastur.ilova.rasmlar.ol(int(m[1])) if int(m[1]) < 2**63 else None
             return self._javob(200, jpg, "image/jpeg", Cache_Control="private, max-age=86400") if jpg \
                 else self._javob(404, b"")
+        if m := re.fullmatch(r"/pleyer/(\d{1,18})/(\d{1,18})", u.path):
+            return self._pleyer(int(m[1]), int(m[2]))
         if m := re.fullmatch(r"/video/(\d{1,18})/(\d{1,18})", u.path):
             return self._video(int(m[1]), int(m[2]))
         self._javob(404, "Bunday sahifa yo'q.".encode())
@@ -432,6 +438,16 @@ class _Sorov(BaseHTTPRequestHandler):
             d.oyna_ochildi(-1)
 
     # --- video
+    def _pleyer(self, kanal, post):
+        """Faqat bitta videoni ko'rsatadigan alohida oyna."""
+        v = self.dastur.ilova.baza.video(kanal, post)
+        if not v:
+            return self._javob(404, "Video topilmadi.".encode())
+        self._javob(200, f"""<!doctype html><html lang="uz"><meta charset="utf-8"><title>{html.escape(v["title"])}</title>
+<link rel="icon" href="/belgi.svg"><link rel="stylesheet" href="/pleyer.css">
+<video controls autoplay src="/video/{kanal}/{post}"></video></html>""".encode("utf-8", "replace"),
+                    "text/html; charset=utf-8")
+
     def _video(self, kanal, post):
         i = self.dastur.ilova
         v = i.baza.video(kanal, post)

@@ -1,16 +1,15 @@
 :root {
-  --fon: #f3f5f3; --sirt: #fff; --sirt-2: #e9edea; --siyoh: #15201c; --kul: #5a6862; --chiziq: #d9dfdb;
-  --urgu: #0b6b5d; --urgu-siyoh: #fff; --urgu-och: #d9ece7; --sariq: #8a5200; --sariq-och: #fbedd3;
-  --qizil: #b3261e; --qizil-och: #fbe6e4; --soya: 0 12px 40px rgb(15 30 25 / .22);
+  color-scheme: light dark;
+  --fon: light-dark(#f3f5f3, #0f1513); --sirt: light-dark(#fff, #18201d); --sirt-2: light-dark(#e9edea, #232d29);
+  --siyoh: light-dark(#15201c, #e4ebe8); --kul: light-dark(#5a6862, #9aa9a3); --chiziq: light-dark(#d9dfdb, #2c3733);
+  --urgu: light-dark(#0b6b5d, #56c5ae); --urgu-siyoh: light-dark(#fff, #06201b); --urgu-och: light-dark(#d9ece7, #1b3932);
+  --sariq: light-dark(#8a5200, #f2bb6a); --sariq-och: light-dark(#fbedd3, #3a2c14);
+  --qizil: light-dark(#b3261e, #ff9a90); --qizil-och: light-dark(#fbe6e4, #44201d);
+  --soya: 0 12px 40px light-dark(rgb(15 30 25 / .22), rgb(0 0 0 / .6));
   font: 15px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--siyoh); background: var(--fon);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fon: #0f1513; --sirt: #18201d; --sirt-2: #232d29; --siyoh: #e4ebe8; --kul: #9aa9a3; --chiziq: #2c3733;
-    --urgu: #56c5ae; --urgu-siyoh: #06201b; --urgu-och: #1b3932; --sariq: #f2bb6a; --sariq-och: #3a2c14;
-    --qizil: #ff9a90; --qizil-och: #44201d; --soya: 0 12px 40px rgb(0 0 0 / .6);
-  }
-}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }

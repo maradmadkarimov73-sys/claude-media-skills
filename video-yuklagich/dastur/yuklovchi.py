@@ -38,6 +38,11 @@ async def _ipda(ish, *a):
         raise
 
 
+def claudeda(yol) -> str | None:
+    """Claude xotirasida saqlangan videoning u yerdagi raqami."""
+    return yol.removeprefix("claude:") if yol and yol.startswith("claude:") else None
+
+
 def _disk_xatosi(e: OSError, papka) -> str:
     if e.errno == errno.ENOSPC or getattr(e, "winerror", None) in (39, 112):
         return "Diskda joy tugadi. Joy bo'shatib, davom ettirish tugmasini bosing."
@@ -69,8 +74,10 @@ class Yuklovchi:
     OQIM = 4            # har bir video uchun parallel so'raladigan bo'laklar
     SAQLASH = 5         # soniya: diskka yetib borgani shuncha vaqtda bir tasdiqlanadi
 
-    def __init__(self, aloqa, manba, baza, standart_papka, ozgardi=lambda: None, uxlatma=lambda band: None):
+    def __init__(self, aloqa, manba, baza, standart_papka, ozgardi=lambda: None, uxlatma=lambda band: None,
+                 bulut=None):
         self.aloqa, self.manba, self.baza, self.standart_papka = aloqa, manba, baza, Path(standart_papka)
+        self.bulut = bulut          # Claude xotirasi: unga sig'adigan videolar diskka tushmaydi
         self._ozgardi, self._uxlatma = ozgardi, uxlatma
         self._faol: dict[int, _Faol] = {}
         self._uygot = asyncio.Event()
@@ -104,7 +111,7 @@ class Yuklovchi:
         """Videolarni navbatga qo'shadi. Oldin yuklangan, lekin diskdan o'chirilgan bo'lsa qayta yuklanadi."""
         for kanal, post in juftlar:
             v = self.baza.video(kanal, post)
-            if v and v["state"] == "tayyor" and not os.path.exists(v["path"]):
+            if v and v["state"] == "tayyor" and not claudeda(v["path"]) and not os.path.exists(v["path"]):
                 self.baza.yuklashni_ochir(v["download_id"])
         natija = self.baza.navbatga(juftlar)
         self._uygotish()
@@ -200,6 +207,8 @@ class Yuklovchi:
         h = await self.manba.hujjat(y["channel_id"], y["message_id"])       # ruxsat va fayl yangidan tekshiriladi
         v = self.baza.video(y["channel_id"], y["message_id"])
         f.size = h.hajm
+        if self.bulut and self.bulut.sigadi(v["mime"], h.hajm):
+            return await self._bulutga(h, v, f)
         qism = Path(y["path"]) if y["path"] else None
         if qism and qism.name != f"{h.id}.part":        # postdagi video almashtirilgan
             self._qismni_ochir(y["path"])
@@ -214,6 +223,31 @@ class Yuklovchi:
         await self._yozib_ol(y["id"], h, qism, f)
         return await self._nomla(qism, self.fayl_nomi(qism.parent, h.post, v["title"], v["ext"]))
 
+    async def _bloklar(self, h, boshi=0):
+        """Faylning bo'laklari ketma-ket, bir nechtasi oldindan so'ralgan holda."""
+        kutilmoqda, keyingi = collections.deque(), boshi
+        try:
+            while kutilmoqda or keyingi < h.bolaklar:
+                while keyingi < h.bolaklar and len(kutilmoqda) < self.oqim():
+                    kutilmoqda.append(asyncio.create_task(self.manba.blok(h, keyingi)))
+                    keyingi += 1
+                baytlar = await kutilmoqda[0]
+                kutilmoqda.popleft()
+                yield baytlar
+        finally:
+            for ish in kutilmoqda:
+                ish.cancel()
+
+    async def _bulutga(self, h, v, f) -> str:
+        f.done = 0
+        self._ozgardi()
+        video = bytearray()
+        async with contextlib.aclosing(self._bloklar(h)) as bloklar:
+            async for baytlar in bloklar:
+                video += baytlar
+                f.keldi(len(baytlar))
+        return "claude:" + await self.bulut.saqla(v["mime"], bytes(video))
+
     async def _yozib_ol(self, id, h, qism, f):
         await _ipda(lambda: qism.parent.mkdir(parents=True, exist_ok=True))
         f.done = min(f.done, qism.stat().st_size if qism.exists() else 0) // BLOK * BLOK
@@ -224,29 +258,22 @@ class Yuklovchi:
         self._ozgardi()
 
         fayl = open(qism, "r+b" if qism.exists() else "wb", buffering=0)
-        kutilmoqda, keyingi, saqlandi = collections.deque(), f.done // BLOK, time.monotonic()
+        saqlandi = time.monotonic()
         try:
             fayl.truncate(f.done)
             fayl.seek(f.done)
-            while kutilmoqda or keyingi < h.bolaklar:
-                while keyingi < h.bolaklar and len(kutilmoqda) < self.oqim():
-                    kutilmoqda.append(asyncio.create_task(self.manba.blok(h, keyingi)))
-                    keyingi += 1
-                baytlar = await kutilmoqda[0]
-                kutilmoqda.popleft()
-
-                def yoz(baytlar=baytlar):           # pauza yozish paytida bosilsa ham hisob faylga mos qoladi
-                    _yoz(fayl, baytlar)
-                    f.keldi(len(baytlar))
-                await _ipda(yoz)
-                if time.monotonic() - saqlandi > self.SAQLASH:
-                    await _ipda(os.fsync, fayl.fileno())
-                    self.baza.yuklash_holati(id, done=f.done)
-                    saqlandi = time.monotonic()
+            async with contextlib.aclosing(self._bloklar(h, f.done // BLOK)) as bloklar:
+                async for baytlar in bloklar:
+                    def yoz(baytlar=baytlar):       # pauza yozish paytida bosilsa ham hisob faylga mos qoladi
+                        _yoz(fayl, baytlar)
+                        f.keldi(len(baytlar))
+                    await _ipda(yoz)
+                    if time.monotonic() - saqlandi > self.SAQLASH:
+                        await _ipda(os.fsync, fayl.fileno())
+                        self.baza.yuklash_holati(id, done=f.done)
+                        saqlandi = time.monotonic()
             await _ipda(os.fsync, fayl.fileno())
         finally:
-            for ish in kutilmoqda:
-                ish.cancel()
             with contextlib.suppress(OSError):
                 os.fsync(fayl.fileno())
                 self.baza.yuklash_holati(id, done=f.done)
