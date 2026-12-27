@@ -33,5 +33,6 @@ cd claude-media-skills && ./install.sh
 | Color grading | `color-grading` | [kajisho5/color-grading-skill](https://github.com/kajisho5/color-grading-skill) | MIT |
 | Sound design | `soundexpert` | [atomcut/soundexpert](https://github.com/atomcut/soundexpert) | MIT |
 | Voice, SFX, music | `elevenlabs-*` (14 skills) | [elevenlabs/skills](https://github.com/elevenlabs/skills) (official) | MIT |
+| Instagram competitor recon | `instagram-razvedka` | Written for this repo | None stated |
 
 Original license texts are in `licenses/`. ElevenLabs skills need an ElevenLabs API key; Remotion needs Node.js.
